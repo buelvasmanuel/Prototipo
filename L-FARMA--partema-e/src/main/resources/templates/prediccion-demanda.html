@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Predicciones de Demanda - L Farma</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
+    <link rel="stylesheet" href="/stylesvisualizarproductos.css">
+    <style>
+        .logout-btn {
+            position: fixed;
+            top: 20px;
+            right: 30px;
+            background: #e74c3c;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.6rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.4);
+            z-index: 1050;
+        }
+
+        .logout-btn:hover {
+            background: #c0392b;
+            transform: scale(1.1) rotate(-10deg);
+            box-shadow: 0 6px 20px rgba(231, 76, 60, 0.5);
+        }
+
+        .demanda-badge {
+            font-size: 0.8rem;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-prediccion {
+            border-left: 4px solid;
+            transition: all 0.3s ease;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            height: 100%;
+        }
+
+        .card-prediccion:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .confianza-bar {
+            height: 8px;
+            border-radius: 10px;
+            background: #f0f0f0;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+
+        .confianza-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1s ease;
+            width: 0%;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            transition: all 0.3s ease;
+            border-top: 4px solid;
+            height: 100%;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .kpi-card.primary { border-top-color: #3498db; }
+        .kpi-card.danger { border-top-color: #e74c3c; }
+        .kpi-card.warning { border-top-color: #f39c12; }
+        .kpi-card.success { border-top-color: #2ecc71; }
+
+        .kpi-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 10px 0;
+        }
+
+        .kpi-title {
+            font-size: 0.9rem;
+            color: #6c757d;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .loading {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            display: block;
+            opacity: 0.5;
+        }
+
+        .btn-action {
+            background-color: #2ECC71;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            font-size: 0.875rem;
+        }
+
+        .btn-action:hover {
+            background-color: #25a25a;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(46, 204, 113, 0.3);
+        }
+
+        .sidebar.hidden + main {
+            margin-left: 0 !important;
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: rgba(46, 204, 113, 0.05);
+        }
+
+        /* Filtros de demanda */
+        .filtro-demanda {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .filtro-btn {
+            border: 2px solid #e9ecef;
+            background: white;
+            color: #6c757d;
+            padding: 10px 20px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .filtro-btn:hover, .filtro-btn.active {
+            border-color: #2ECC71;
+            background: #2ECC71;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .filtro-btn.alta.active { background: #e74c3c; border-color: #e74c3c; }
+        .filtro-btn.media.active { background: #f39c12; border-color: #f39c12; }
+        .filtro-btn.baja.active { background: #2ecc71; border-color: #2ecc71; }
+
+        /* Paginación */
+        .pagination-container {
+            margin-top: 2rem;
+            padding: 1rem 0;
+            border-top: 1px solid #dee2e6;
+        }
+
+        .page-info {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+
+        /* Vista inicial vacía */
+        .vista-inicial {
+            text-align: center;
+            padding: 80px 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            margin: 2rem 0;
+        }
+
+        .vista-inicial h3 {
+            color: #6c757d;
+            margin-bottom: 1rem;
+        }
+
+        .vista-inicial p {
+            color: #6c757d;
+            max-width: 600px;
+            margin: 0 auto 2rem;
+        }
+
+        /* Estados de carga */
+        .loading-state {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .loading-spinner {
+            width: 3rem;
+            height: 3rem;
+        }
+
+        /* ✅ CORRECCIÓN: Layout responsivo mejorado */
+        .main-content-wrapper {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .content-container {
+            max-width: 100%;
+            width: 100%;
+            margin: 0 auto;
+            padding: 0 15px;
+        }
+
+        /* ✅ CORRECCIÓN: Cuando el sidebar está oculto */
+        .sidebar.hidden + .main-content-wrapper {
+            margin-left: 0;
+            width: 100%;
+        }
+
+        /* ✅ CORRECCIÓN: Asegurar que el contenido se mantenga centrado */
+        .page-title-container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        /* ✅ CORRECCIÓN: Para cuando el sidebar está expandido en móviles */
+        @media (max-width: 992px) {
+            .sidebar:not(.hidden) {
+                position: fixed;
+                z-index: 1040;
+                height: 100vh;
+                transform: translateX(0);
+                box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            }
+
+            .sidebar.hidden {
+                transform: translateX(-100%);
+            }
+
+            .main-content-wrapper {
+                width: 100%;
+                margin-left: 0 !important;
+            }
+        }
+
+        /* ✅ CORRECCIÓN: Overlay para móviles */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1039;
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+        }
+
+        /* ✅ CORRECCIÓN: Botón toggle mejorado */
+        .fixed-toggle-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1060;
+            background: #2ECC71;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4);
+        }
+
+        .fixed-toggle-btn:hover {
+            background: #25a25a;
+            transform: scale(1.1);
+        }
+
+        /* Responsive improvements */
+        @media (max-width: 768px) {
+            .content-container {
+                padding: 0 10px;
+            }
+
+            .kpi-card {
+                padding: 15px;
+            }
+
+            .kpi-value {
+                font-size: 1.5rem;
+            }
+
+            .card-prediccion {
+                margin-bottom: 1rem;
+            }
+
+            .demanda-badge {
+                font-size: 0.7rem;
+                padding: 4px 8px;
+            }
+
+            .filtro-btn {
+                padding: 8px 15px;
+                font-size: 0.875rem;
+            }
+
+            .vista-inicial {
+                padding: 40px 20px;
+            }
+
+            .logout-btn {
+                top: 10px;
+                right: 15px;
+                width: 40px;
+                height: 40px;
+                font-size: 1.3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <!-- ✅ CORRECCIÓN: Overlay para móviles -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <nav id="sidebar" class="col-md-3 col-lg-2 d-md-block sidebar">
+            <div class="logo-container d-flex align-items-center">
+                <div class="logo">
+                    <img src="/images/LOGONUEVO.jpg" alt="L Farma Logo" class="logo-img" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjMzQ5OERCiIvPgo8dGV4dCB4PSIyMCIgeT0iMjUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkxGPC90ZXh0Pgo8L3N2Zz4K'">
+                </div>
+            </div>
+            <hr class="sidebar-divider">
+            <div class="position-sticky">
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/dashboard_admin"><i class='bx bxs-dashboard'></i> Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/productos/registrar-productos"><i class='bx bx-package'></i> Registrar Productos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/productos"><i class='bx bx-layer'></i> Visualizar Productos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/facturas/crear"><i class='bx bx-receipt'></i> Generación de Ventas</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/facturas"><i class='bx bx-chart'></i> Visualización de Ventas</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/clientes"><i class='bx bx-group'></i> Clientes</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/predicciones"><i class='bx bx-brain'></i> Predicciones IA</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/predicciones/dashboard"><i class='bx bx-stats'></i> Dashboard IA</a>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+
+        <button id="toggleSidebar" class="fixed-toggle-btn">
+            <i class="bx bx-menu"></i>
+        </button>
+
+        <!-- Botón de cerrar sesión tipo apagado (abre modal) -->
+        <button id="logoutBtn" type="button" class="logout-btn" title="Cerrar sesión" data-bs-toggle="modal" data-bs-target="#confirmLogoutModal">
+            <i class='bx bx-power-off'></i>
+        </button>
+
+        <!-- ✅ CORRECCIÓN: Main Content con nuevo wrapper -->
+        <main id="mainContent" class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content-wrapper">
+            <div class="content-container">
+                <!-- Mensajes -->
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+                    <i class='bx bx-check-circle me-2'></i>
+                    <span th:text="${success}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+                    <i class='bx bx-error-circle me-2'></i>
+                    <span th:text="${error}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+
+                <!-- Encabezado -->
+                <div class="page-title-container">
+                    <h1 class="page-title">🔮 Predicciones de Demanda</h1>
+                    <p class="page-subtitle">Análisis inteligente de demanda usando Machine Learning (Weka) - <strong>Solo productos reales de la base de datos</strong></p>
+                </div>
+
+                <!-- ✅ CORREGIDO: Mostrar contenido principal automáticamente si hay datos -->
+                <div th:if="${predicciones != null and !predicciones.empty}" id="contenidoPredicciones">
+                    <!-- Filtros de Demanda -->
+                    <div class="filtro-demanda">
+                        <h5 class="mb-3"><i class='bx bx-filter'></i> Filtrar por nivel de demanda:</h5>
+                        <div class="d-flex flex-wrap">
+                            <button class="filtro-btn active" data-filtro="todos" onclick="filtrarPredicciones('todos')">
+                                <i class='bx bx-grid-alt'></i> Todos
+                            </button>
+                            <button class="filtro-btn alta" data-filtro="alta" onclick="filtrarPredicciones('alta')">
+                                <i class='bx bx-trending-up'></i> Demanda Alta
+                            </button>
+                            <button class="filtro-btn media" data-filtro="media" onclick="filtrarPredicciones('media')">
+                                <i class='bx bx-minus'></i> Demanda Media
+                            </button>
+                            <button class="filtro-btn baja" data-filtro="baja" onclick="filtrarPredicciones('baja')">
+                                <i class='bx bx-trending-down'></i> Demanda Baja
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Estadísticas Rápidas -->
+                    <div class="row mb-4">
+                        <div class="col-md-3 mb-3">
+                            <div class="kpi-card primary">
+                                <div class="kpi-icon text-primary">
+                                    <i class='bx bx-package'></i>
+                                </div>
+                                <div class="kpi-value text-primary" id="totalProductos" th:text="${totalProductos}">
+                                    0
+                                </div>
+                                <div class="kpi-title">Productos Reales</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="kpi-card danger">
+                                <div class="kpi-icon text-danger">
+                                    <i class='bx bx-trending-up'></i>
+                                </div>
+                                <div class="kpi-value text-danger" id="demandaAlta" th:text="${demandaAlta}">
+                                    0
+                                </div>
+                                <div class="kpi-title">Demanda Alta</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="kpi-card warning">
+                                <div class="kpi-icon text-warning">
+                                    <i class='bx bx-trending-up'></i>
+                                </div>
+                                <div class="kpi-value text-warning" id="demandaMedia" th:text="${demandaMedia}">
+                                    0
+                                </div>
+                                <div class="kpi-title">Demanda Media</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="kpi-card success">
+                                <div class="kpi-icon text-success">
+                                    <i class='bx bx-trending-down'></i>
+                                </div>
+                                <div class="kpi-value text-success" id="demandaBaja" th:text="${demandaBaja}">
+                                    0
+                                </div>
+                                <div class="kpi-title">Demanda Baja</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Información del Filtro -->
+                    <div class="alert alert-info mb-4">
+                        <div class="d-flex align-items-center">
+                            <i class='bx bx-info-circle me-2' style="font-size: 1.5rem;"></i>
+                            <div>
+                                <strong>Filtro activo:</strong> Solo se muestran predicciones de productos reales de tu base de datos.
+                                Los productos del dataset de entrenamiento (.arff) han sido excluidos automáticamente.
+                                <span class="badge bg-success ms-2" id="badgeProductosReales">
+                                    <i class='bx bx-check'></i>
+                                    <span id="contadorProductosReales" th:text="${totalProductos}">0</span> productos reales
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Controles -->
+                    <div class="row mb-4">
+                        <div class="col-md-8">
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button class="btn btn-success" onclick="actualizarPredicciones()">
+                                    <i class='bx bx-refresh'></i> Actualizar Predicciones
+                                </button>
+                                <button class="btn btn-outline-secondary" onclick="reentrenarModelo()">
+                                    <i class='bx bx-cog'></i> Re-entrenar Modelo
+                                </button>
+                                <a href="/predicciones/dashboard" class="btn btn-info">
+                                    <i class='bx bx-stats'></i> Ver Dashboard
+                                </a>
+                                <button class="btn btn-warning" onclick="limpiarDataset()">
+                                    <i class='bx bx-trash'></i> Limpiar Dataset
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <span class="text-muted">
+                                <i class='bx bx-info-circle'></i>
+                                Modelo Weka J48 - Filtrado: <strong>Solo productos reales</strong>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- ✅ CORREGIDO: Grid de Predicciones con datos reales del servidor -->
+                    <div id="gridPredicciones" class="row">
+                        <div th:each="prediccion : ${predicciones}" class="col-md-6 col-lg-4 mb-4 card-prediccion-container" th:attr="data-demanda=${prediccion.nivelDemanda}">
+                            <div class="card card-prediccion h-100" th:style="'border-left-color: ' + ${prediccion.colorAlerta == 'danger' ? '#e74c3c' : prediccion.colorAlerta == 'warning' ? '#f39c12' : '#2ecc71'}">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-3">
+                                        <h6 class="card-title mb-0" th:text="${prediccion.nombreProducto}">Nombre Producto</h6>
+                                        <span class="demanda-badge text-white" th:classappend="${prediccion.colorAlerta == 'danger' ? 'bg-danger' : prediccion.colorAlerta == 'warning' ? 'bg-warning text-dark' : 'bg-success'}" th:text="${prediccion.nivelDemanda}">
+                                            Demanda
+                                        </span>
+                                    </div>
+
+                                    <p class="card-text text-muted small mb-2">
+                                        <code th:text="${prediccion.codigoProducto}">Código</code>
+                                    </p>
+
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <small class="text-muted">Confianza del modelo:</small>
+                                            <small class="fw-bold" th:text="${#numbers.formatDecimal(prediccion.confianza, 1, 1)} + '%'">0%</small>
+                                        </div>
+                                        <div class="confianza-bar">
+                                            <div class="confianza-fill" th:attr="data-width=${#numbers.formatDecimal(prediccion.confianza, 1, 1)}" th:style="'background-color: ' + ${prediccion.colorAlerta == 'danger' ? '#e74c3c' : prediccion.colorAlerta == 'warning' ? '#f39c12' : '#2ecc71'}"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <small class="text-muted">
+                                            <i class='bx bx-time'></i>
+                                            <span>Ahora</span>
+                                        </small>
+                                        <button class="btn btn-sm btn-action" th:attr="data-product-id=${prediccion.productoId}, data-product-name=${prediccion.nombreProducto}" onclick="verProducto(this)">
+                                            <i class='bx bx-show'></i> Ver Producto
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ✅ CORREGIDO: Sección de Alertas Críticas con datos reales -->
+                    <div th:if="${alertas != null and !alertas.empty}" id="seccionAlertas" class="mt-5">
+                        <div class="page-title-container">
+                            <h3 class="page-title">🚨 Productos con Demanda Crítica</h3>
+                            <p class="page-subtitle">Estos productos requieren atención inmediata por alta demanda</p>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Código</th>
+                                    <th>Nivel Demanda</th>
+                                    <th>Confianza</th>
+                                    <th>Acción</th>
+                                </tr>
+                                </thead>
+                                <tbody id="tablaAlertas">
+                                <tr th:each="alerta : ${alertas}">
+                                    <td th:text="${alerta.nombreProducto}">Producto</td>
+                                    <td th:text="${alerta.codigoProducto}">Código</td>
+                                    <td>
+                                        <span class="badge bg-danger" th:text="${alerta.nivelDemanda}">Alta</span>
+                                    </td>
+                                    <td th:text="${#numbers.formatDecimal(alerta.confianza, 1, 1)} + '%'">0%</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-action" th:attr="data-product-name=${alerta.nombreProducto}" onclick="verProducto(this)">
+                                            <i class='bx bx-show'></i> Ver
+                                        </button>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ✅ CORREGIDO: Vista inicial vacía solo si no hay datos -->
+                <div th:if="${predicciones == null or predicciones.empty}" id="vistaInicial" class="vista-inicial">
+                    <i class='bx bx-brain' style="font-size: 4rem; color: #6c757d; margin-bottom: 1rem;"></i>
+                    <h3>No hay predicciones disponibles</h3>
+                    <p class="text-muted">No se encontraron productos reales para generar predicciones. Asegúrate de tener productos registrados en tu base de datos.</p>
+
+                    <div class="mt-4">
+                        <a href="/productos/registrar-productos" class="btn btn-success me-2">
+                            <i class='bx bx-plus'></i> Registrar Productos
+                        </a>
+                        <button class="btn btn-outline-primary" onclick="actualizarPredicciones()">
+                            <i class='bx bx-refresh'></i> Intentar de Nuevo
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Modal de confirmación de cierre de sesión -->
+<div id="confirmLogoutModal" class="modal fade" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #e74c3c, #c0392b); color: white;">
+                <h5 class="modal-title"><i class='bx bx-power-off'></i> Cerrar sesión</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body text-center">
+                <p class="mb-3">¿Estás seguro que deseas cerrar la sesión?</p>
+                <p class="text-muted" style="font-size: 0.9rem;">Se te redirigirá a la pantalla de login.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="confirmLogoutBtn">Cerrar sesión</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        const btn = document.getElementById('confirmLogoutBtn');
+        if(btn){
+            btn.addEventListener('click', function(){
+                window.location.href = '/logout';
+            });
+        }
+    })();
+</script>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Variables globales para paginación
+    let prediccionesActuales = [];
+    let paginaActual = 0;
+    const productosPorPagina = 20;
+
+    // ✅ CORRECCIÓN COMPLETA: Toggle sidebar mejorado
+    document.getElementById('toggleSidebar').addEventListener('click', function() {
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        const overlay = document.getElementById('sidebarOverlay');
+
+        sidebar.classList.toggle('hidden');
+
+        if (window.innerWidth <= 992) {
+            // Comportamiento móvil: overlay
+            if (sidebar.classList.contains('hidden')) {
+                overlay.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            } else {
+                overlay.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            }
+        } else {
+            // Comportamiento desktop: ajuste de columnas suave
+            if (sidebar.classList.contains('hidden')) {
+                mainContent.classList.remove('col-md-9', 'col-lg-10');
+                mainContent.classList.add('col-12');
+            } else {
+                mainContent.classList.remove('col-12');
+                mainContent.classList.add('col-md-9', 'col-lg-10');
+            }
+        }
+    });
+
+    // ✅ CORRECCIÓN: Cerrar sidebar al hacer clic en overlay (móviles)
+    document.getElementById('sidebarOverlay').addEventListener('click', function() {
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        const overlay = document.getElementById('sidebarOverlay');
+
+        sidebar.classList.add('hidden');
+        overlay.classList.remove('active');
+        document.body.style.overflow = 'auto';
+
+        if (window.innerWidth > 992) {
+            mainContent.classList.remove('col-12');
+            mainContent.classList.add('col-md-9', 'col-lg-10');
+        }
+    });
+
+    // ✅ CORRECCIÓN: Inicialización cuando el DOM está listo
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('✅ Predicciones de demanda inicializadas - Layout corregido');
+
+        // Animar barras de confianza después de que la página cargue
+        setTimeout(() => {
+            animarBarrasConfianza();
+        }, 500);
+
+        // Auto-ocultar alertas después de 5 segundos
+        const alerts = document.querySelectorAll('.alert');
+        alerts.forEach(alert => {
+            setTimeout(() => {
+                if (alert.isConnected) {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                }
+            }, 5000);
+        });
+
+        // ✅ CORRECCIÓN: Asegurar layout inicial correcto
+        if (window.innerWidth <= 992) {
+            document.getElementById('sidebar').classList.add('hidden');
+        }
+    });
+
+    // ✅ CORREGIDO: Función para ver producto
+    function verProducto(button) {
+        const productName = button.getAttribute('data-product-name');
+        console.log('🔍 Ver detalles del producto real:', productName);
+        window.open('/productos?search=' + encodeURIComponent(productName), '_blank');
+    }
+
+    // ✅ CORREGIDO: Función para filtrar predicciones
+    function filtrarPredicciones(nivel) {
+        console.log('🔍 Filtrando predicciones por:', nivel);
+
+        // Actualizar botones activos
+        document.querySelectorAll('.filtro-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+
+        const cards = document.querySelectorAll('.card-prediccion-container');
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const demanda = card.getAttribute('data-demanda').toLowerCase();
+            const shouldShow = nivel === 'todos' || demanda === nivel.toLowerCase();
+
+            card.style.display = shouldShow ? 'block' : 'none';
+            if (shouldShow) visibleCount++;
+        });
+
+        // Mostrar mensaje si no hay resultados
+        const grid = document.getElementById('gridPredicciones');
+        const noResults = grid.querySelector('.no-results-message');
+
+        if (visibleCount === 0) {
+            if (!noResults) {
+                const message = document.createElement('div');
+                message.className = 'col-12 no-results-message';
+                message.innerHTML = `
+                    <div class="empty-state">
+                        <i class='bx bx-search-alt'></i>
+                        <h4>No hay productos con demanda ${nivel}</h4>
+                        <p class="text-muted">Intenta con otro filtro o verifica los productos disponibles.</p>
+                    </div>
+                `;
+                grid.appendChild(message);
+            }
+        } else if (noResults) {
+            noResults.remove();
+        }
+
+        console.log(`✅ Mostrando ${visibleCount} productos con demanda ${nivel}`);
+    }
+
+    // ✅ CORREGIDO: Función para animar barras de confianza
+    function animarBarrasConfianza() {
+        const barras = document.querySelectorAll('.confianza-fill');
+        barras.forEach(barra => {
+            const ancho = barra.getAttribute('data-width') + '%';
+            setTimeout(() => {
+                barra.style.width = ancho;
+            }, 300);
+        });
+    }
+
+    // ✅ CORRECCIÓN: Re-entrenar modelo
+    async function reentrenarModelo() {
+        const btn = event?.target;
+        const originalText = btn?.innerHTML;
+
+        if (btn) {
+            btn.innerHTML = '<i class="bx bx-loader-circle bx-spin"></i> Re-entrenando...';
+            btn.disabled = true;
+        }
+
+        try {
+            console.log('🔄 Iniciando re-entrenamiento del modelo...');
+
+            const response = await fetch('/predicciones/api/reentrenar', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`Error HTTP: ${response.status}`);
+            }
+
+            const result = await response.json();
+
+            if (result.success) {
+                showNotification('✅ Modelo re-entrenado exitosamente. Recargando...', 'success');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
+            } else {
+                throw new Error(result.error || 'Error desconocido al re-entrenar el modelo');
+            }
+        } catch (error) {
+            console.error('❌ Error re-entrenando modelo:', error);
+            showNotification('❌ Error re-entrenando modelo: ' + error.message, 'danger');
+
+            if (btn) {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+    }
+
+    // ✅ CORRECCIÓN: Función para limpiar dataset
+    function limpiarDataset() {
+        if (!confirm('¿Estás seguro de limpiar las predicciones del dataset de entrenamiento?\n\nEsta acción eliminará todas las predicciones de productos que no son reales de tu base de datos.')) {
+            return;
+        }
+
+        showNotification('🧹 Limpiando predicciones del dataset...', 'info');
+
+        fetch('/predicciones/api/limpiar-dataset', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('✅ ' + data.message + ' Recargando...', 'success');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
+            } else {
+                throw new Error(data.error || 'Error desconocido');
+            }
+        })
+        .catch(error => {
+            console.error('❌ Error limpiando dataset:', error);
+            showNotification('❌ Error limpiando dataset: ' + error.message, 'danger');
+        });
+    }
+
+    // ✅ CORRECCIÓN: Actualizar predicciones
+    function actualizarPredicciones() {
+        const btn = event?.target;
+        const originalText = btn?.innerHTML;
+
+        if (btn) {
+            btn.innerHTML = '<i class="bx bx-loader-circle bx-spin"></i> Actualizando...';
+            btn.disabled = true;
+        }
+
+        console.log('🔄 Actualizando predicciones...');
+        // Recargar la página
+        setTimeout(() => {
+            window.location.reload();
+        }, 1500);
+    }
+
+    // ✅ CORRECCIÓN: Función para mostrar notificaciones
+    function showNotification(message, type = 'info') {
+        // Buscar si ya existe una notificación
+        const existingNotification = document.querySelector('.alert.position-fixed');
+        if (existingNotification) {
+            existingNotification.remove();
+        }
+
+        const notification = document.createElement('div');
+        notification.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+        notification.style.cssText = `
+            top: 20px;
+            right: 20px;
+            z-index: 1060;
+            min-width: 300px;
+            max-width: 400px;
+        `;
+
+        const icons = {
+            'success': 'bx-check-circle',
+            'danger': 'bx-error-circle',
+            'warning': 'bx-error-circle',
+            'info': 'bx-info-circle'
+        };
+
+        notification.innerHTML = `
+            <i class='bx ${icons[type] || 'bx-info-circle'} me-2'></i>
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+
+        document.body.appendChild(notification);
+
+        setTimeout(() => {
+            if (notification.parentNode) {
+                const bsAlert = new bootstrap.Alert(notification);
+                bsAlert.close();
+            }
+        }, 5000);
+    }
+
+    // ✅ CORRECCIÓN: Manejo de errores global
+    window.addEventListener('error', function(e) {
+        console.error('❌ Error en predicciones de demanda:', e.error);
+        showNotification('Error en la aplicación. Por favor recargue la página.', 'danger');
+    });
+
+    // ✅ CORRECCIÓN: Manejar cambios en el tamaño de la ventana
+    window.addEventListener('resize', function() {
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        const overlay = document.getElementById('sidebarOverlay');
+
+        if (window.innerWidth <= 992) {
+            // Modo móvil: sidebar siempre oculto inicialmente
+            sidebar.classList.add('hidden');
+            overlay.classList.remove('active');
+            document.body.style.overflow = 'auto';
+            mainContent.classList.remove('col-md-9', 'col-lg-10');
+            mainContent.classList.add('col-12');
+        } else {
+            // Modo desktop: sidebar visible
+            sidebar.classList.remove('hidden');
+            overlay.classList.remove('active');
+            document.body.style.overflow = 'auto';
+            mainContent.classList.remove('col-12');
+            mainContent.classList.add('col-md-9', 'col-lg-10');
+        }
+    });
+
+    // Inicializar en carga según tamaño de pantalla
+    if (window.innerWidth <= 992) {
+        document.getElementById('sidebar').classList.add('hidden');
+        document.getElementById('mainContent').classList.remove('col-md-9', 'ms-sm-auto', 'col-lg-10');
+        document.getElementById('mainContent').classList.add('col-12');
+    }
+</script>
+</body>
+</html>

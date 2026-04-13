@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FARMASIS - Tu Farmacia de Confianza</title>
+    <link href="https://cdn.jsdelivr.net/npm/boxicons@2.1.1/css/boxicons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/vistaClientes.css">
+    <!-- Leaflet CSS para el mapa -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+
+<!-- Notificación -->
+<div class="notification" id="notification">
+    <i class='bx bx-check-circle'></i>
+    <span id="notificationMessage"></span>
+</div>
+
+<!-- Overlay del carrito -->
+<div class="cart-overlay" id="cartOverlay"></div>
+
+<!-- Sidebar del carrito -->
+<div class="cart-sidebar" id="cartSidebar">
+    <div class="cart-header">
+        <h3>Tu Carrito de Compras</h3>
+        <button class="cart-close" id="cartClose">
+            <i class='bx bx-x'></i>
+        </button>
+    </div>
+
+    <div class="cart-content" id="cartContent">
+        <!-- Estado con productos -->
+        <div class="cart-items" id="cartItems">
+            <!-- Los productos del carrito se cargarán aquí -->
+        </div>
+
+        <!-- Estado vacío -->
+        <div class="cart-empty" id="cartEmpty">
+            <div class="cart-empty-icon">
+                <i class='bx bx-cart'></i>
+            </div>
+            <div class="cart-empty-text">Tu carrito está vacío</div>
+            <div class="cart-empty-subtext">Agrega productos para continuar</div>
+        </div>
+    </div>
+
+    <div class="cart-summary" id="cartSummary">
+        <div class="cart-totals">
+            <div class="cart-total-line">
+                <span class="cart-total-label">Subtotal:</span>
+                <span class="cart-total-value" id="cartSubtotal">$0</span>
+            </div>
+            <div class="cart-total-line">
+                <span class="cart-total-label">Envío:</span>
+                <span class="cart-total-value" id="cartShipping">$0</span>
+            </div>
+            <div class="cart-total-line">
+                <span class="cart-total-label">Total:</span>
+                <span class="cart-total-value final" id="cartTotal">$0</span>
+            </div>
+        </div>
+
+        <div class="cart-actions">
+            <button class="btn-cart btn-checkout" id="btnCheckout">Finalizar Compra</button>
+            <button class="btn-cart btn-clear" id="btnClearCart">Vaciar Carrito</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Producto MEJORADO -->
+<div class="product-modal" id="productModal">
+    <div class="product-modal-content">
+        <button class="product-modal-close" id="modalClose">
+            <i class='bx bx-x'></i>
+        </button>
+
+        <div class="product-modal-image-container">
+            <img id="modalProductImage" src="" alt="" class="product-modal-image">
+        </div>
+
+        <div class="product-modal-info">
+            <h2 class="product-modal-name" id="modalProductName">Nombre del Producto</h2>
+            <div class="product-modal-presentation" id="modalProductPresentation">Presentación</div>
+            <div class="product-modal-price" id="modalProductPrice">$0</div>
+
+            <div class="product-modal-actions">
+                <button class="btn-add-to-cart" id="btnAddToCart">
+                    <i class='bx bx-cart-add'></i>
+                    Añadir al carrito
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Ubicación -->
+<div class="location-modal" id="ubicacionModal">
+    <div class="location-modal-content">
+        <button class="modal-close" id="ubicacionModalClose">&times;</button>
+
+        <h2 class="modal-title">Dirección de entrega</h2>
+
+        <div class="location-map-container">
+            <div class="map-search-bar">
+                <input type="text" id="direccionBuscador" placeholder="Buscar dirección...">
+                <i class='bx bx-search'></i>
+            </div>
+            <div id="ubicacionMapa" class="location-map"></div>
+            <div class="map-instructions">
+                <i class='bx bx-info-circle'></i>
+                <span>Arrastra el marcador para ajustar tu ubicación exacta</span>
+            </div>
+        </div>
+
+        <!-- Formulario de dirección -->
+        <div class="address-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="ciudad">Ciudad</label>
+                    <input type="text" id="ciudad" placeholder="Ingresa tu ciudad">
+                </div>
+                <div class="form-group">
+                    <label for="barrio">Barrio / Sector</label>
+                    <input type="text" id="barrio" placeholder="Ingresa tu barrio">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="direccion">Dirección</label>
+                <input type="text" id="direccion" placeholder="Calle, número, referencia">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="apartamento">Apto / Torre / Número</label>
+                    <input type="text" id="apartamento" placeholder="Ej: Apt 201, Torre B">
+                </div>
+                <div class="form-group">
+                    <label for="telefono">Teléfono de contacto</label>
+                    <input type="tel" id="telefono" placeholder="Número para entregas">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="destinatario">Nombre del destinatario</label>
+                <input type="text" id="destinatario" placeholder="Persona que recibirá el pedido">
+            </div>
+        </div>
+
+        <!-- Listado de direcciones guardadas -->
+        <div class="saved-addresses" id="direccionesGuardadas">
+            <h3 class="addresses-title">Tus direcciones guardadas</h3>
+            <div class="addresses-list" id="direccionesLista">
+                <!-- Las direcciones se cargarán dinámicamente aquí -->
+            </div>
+        </div>
+
+        <!-- Botones de acción -->
+        <div class="location-actions">
+            <button class="btn btn-primary" id="btnConfirmarDireccion">
+                <i class='bx bx-check'></i>
+                Confirmar dirección
+            </button>
+            <button class="btn btn-secondary" id="btnOtraDireccion">
+                <i class='bx bx-plus'></i>
+                Enviar a otra dirección
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Header -->
+<header class="main-header">
+    <div class="header-top">
+        <div class="header-top-content">
+            <div class="contact-info">
+                <span><i class='bx bx-phone'></i> 3002314639-FARMASIS</span>
+                <span><i class='bx bx-time'></i> Abierto 24/7</span>
+            </div>
+
+        </div>
+    </div>
+    <div class="header-main">
+        <!-- En login.html y vistaClientes.html -->
+        <div class="logo">
+            <img src="/images/LOGONUEVO.jpg" alt="FARMASIS Logo" class="logo-image"
+                 onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTAiIGhlaWdodD0iNTAiIHZpZXdCb3g9IjAgMCA1MCA1MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjUwIiBoZWlnaHQ9IjUwIiByeD0iOCIgZmlsbD0iIzRDQUY1MCIvPgo8dGV4dCB4PSIyNSIgeT0iMjgiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkY8L3RleHQ+Cjwvc3ZnPgo='; this.alt='Logo FARMASIS'">
+            <div class="logo-text">FARMASIS</div>
+        </div>
+
+        <div class="user-actions">
+            <!-- Botón Mi ubicación -->
+            <div class="dropdown">
+                <button class="user-btn" id="btnUbicacion">
+                    <i class='bx bx-map'></i>
+                    <span>Mi ubicación</span>
+                </button>
+            </div>
+
+            <div class="dropdown">
+                <button class="user-btn" id="cartButton">
+                    <i class='bx bx-cart'></i>
+                    <span>Carrito</span>
+                    <span class="cart-count" id="cartCount">0</span>
+                </button>
+            </div>
+
+            <!-- Botón Mi cuenta para cliente autenticado -->
+            <div class="dropdown">
+                <button class="user-btn" id="btnMiCuenta">
+                    <i class='bx bx-user'></i>
+                    <span th:text="${username}">Mi cuenta</span>
+                </button>
+                <div class="dropdown-content">
+                    <a href="#" onclick="abrirModalLogout()">Cerrar sesión</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- Sección Hero simplificada -->
+<section class="hero-slider" id="heroSlider">
+    <div class="slides-container" id="slidesContainer">
+        <div class="slide">
+            <div class="hero-texto">
+                <h1>Tu salud, nuestra prioridad</h1>
+                <p>Encuentra medicamentos y productos de cuidado personal con la mejor calidad y precio.</p>
+                <button class="btn" id="exploreProducts">Comprar ahora</button>
+            </div>
+            <div class="hero-imagen">
+                FARMASIS - Tu salud es primero
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Sección 1: Cuida tu piel -->
+<section class="featured-products" id="cuida-tu-piel">
+    <div class="products-header">
+        <h2 class="section-title">Cuida tu piel</h2>
+    </div>
+    <div class="products-carousel-wrapper">
+        <div class="products-carousel">
+            <div class="products-container" id="pielContainer">
+                <div class="loading-products">
+                    <i class='bx bx-loader-circle bx-spin'></i>
+                    <p>Cargando productos...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Sección 2: Vitaminas y Suplementos -->
+<section class="featured-products" id="vitaminas-suplementos">
+    <div class="products-header">
+        <h2 class="section-title">Vitaminas y Suplementos</h2>
+    </div>
+    <div class="products-carousel-wrapper">
+        <div class="products-carousel">
+            <div class="products-container" id="vitaminasContainer">
+                <div class="loading-products">
+                    <i class='bx bx-loader-circle bx-spin'></i>
+                    <p>Cargando productos...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Sección 3: Nuevos Productos -->
+<section class="featured-products" id="nuevos-productos">
+    <div class="products-header">
+        <h2 class="section-title">Nuevos Productos</h2>
+    </div>
+    <div class="products-carousel-wrapper">
+        <div class="products-carousel">
+            <div class="products-container" id="nuevosContainer">
+                <div class="loading-products">
+                    <i class='bx bx-loader-circle bx-spin'></i>
+                    <p>Cargando productos...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Sección 4: Productos Destacados -->
+<section class="featured-products" id="productos-destacados">
+    <div class="products-header">
+        <h2 class="section-title">Productos Destacados</h2>
+    </div>
+    <div class="products-carousel-wrapper">
+        <div class="products-carousel">
+            <div class="products-container" id="destacadosContainer">
+                <div class="loading-products">
+                    <i class='bx bx-loader-circle bx-spin'></i>
+                    <p>Cargando productos...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Footer completo -->
+<footer>
+    <p>© 2025 FARMASIS. Todos los derechos reservados.</p>
+    <a href="#">Política de privacidad</a> |
+    <a href="#">Términos y condiciones</a>
+</footer>
+
+<!-- Modal de confirmación para cerrar sesión -->
+<div class="logout-modal" id="logoutModal">
+    <div class="logout-modal-content">
+        <button class="modal-close" id="logoutModalClose">&times;</button>
+        <h2 class="modal-title">¿Deseas cerrar sesión?</h2>
+        <p>Si cierras sesión, tendrás que volver a iniciar sesión para acceder a tu cuenta.</p>
+        <div class="logout-actions">
+            <button class="btn btn-cancel" id="btnCancelLogout">No, quedarme</button>
+            <button class="btn" id="btnConfirmLogout">Sí, cerrar sesión</button>
+        </div>
+    </div>
+</div>
+
+<!-- Leaflet JS para el mapa -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    // Array para almacenar productos de la BD
+    let productosBD = [];
+
+    // Estado del carrito
+    let carrito = [];
+    let productoActual = null;
+
+    // Variables para el mapa
+    let mapa = null;
+    let marcador = null;
+    let direccionesGuardadas = JSON.parse(localStorage.getItem('direccionesCliente')) || [];
+
+    // Elementos del DOM
+    const pielContainer = document.getElementById('pielContainer');
+    const vitaminasContainer = document.getElementById('vitaminasContainer');
+    const nuevosContainer = document.getElementById('nuevosContainer');
+    const destacadosContainer = document.getElementById('destacadosContainer');
+    const productModal = document.getElementById('productModal');
+    const cartCount = document.getElementById('cartCount');
+    const notification = document.getElementById('notification');
+    const notificationMessage = document.getElementById('notificationMessage');
+    const logoutModal = document.getElementById('logoutModal');
+    const logoutModalClose = document.getElementById('logoutModalClose');
+    const btnCancelLogout = document.getElementById('btnCancelLogout');
+    const btnConfirmLogout = document.getElementById('btnConfirmLogout');
+
+    // Elementos del carrito sidebar
+    const cartButton = document.getElementById('cartButton');
+    const cartOverlay = document.getElementById('cartOverlay');
+    const cartSidebar = document.getElementById('cartSidebar');
+    const cartClose = document.getElementById('cartClose');
+    const cartItems = document.getElementById('cartItems');
+    const cartEmpty = document.getElementById('cartEmpty');
+    const cartSummary = document.getElementById('cartSummary');
+    const cartSubtotal = document.getElementById('cartSubtotal');
+    const cartShipping = document.getElementById('cartShipping');
+    const cartTotal = document.getElementById('cartTotal');
+    const btnCheckout = document.getElementById('btnCheckout');
+    const btnClearCart = document.getElementById('btnClearCart');
+
+    // Elementos del modal de producto
+    const modalClose = document.getElementById('modalClose');
+    const modalProductImage = document.getElementById('modalProductImage');
+    const modalProductName = document.getElementById('modalProductName');
+    const modalProductPresentation = document.getElementById('modalProductPresentation');
+    const modalProductPrice = document.getElementById('modalProductPrice');
+    const btnAddToCart = document.getElementById('btnAddToCart');
+
+    // Elementos del modal de ubicación
+    const ubicacionModal = document.getElementById('ubicacionModal');
+    const ubicacionModalClose = document.getElementById('ubicacionModalClose');
+    const btnUbicacion = document.getElementById('btnUbicacion');
+    const direccionBuscador = document.getElementById('direccionBuscador');
+    const ubicacionMapa = document.getElementById('ubicacionMapa');
+    const ciudad = document.getElementById('ciudad');
+    const barrio = document.getElementById('barrio');
+    const direccion = document.getElementById('direccion');
+    const apartamento = document.getElementById('apartamento');
+    const telefono = document.getElementById('telefono');
+    const destinatario = document.getElementById('destinatario');
+    const direccionesLista = document.getElementById('direccionesLista');
+    const btnConfirmarDireccion = document.getElementById('btnConfirmarDireccion');
+    const btnOtraDireccion = document.getElementById('btnOtraDireccion');
+
+    // Inicialización
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('✅ Cliente autenticado - Carrito y funcionalidades DESBLOQUEADOS');
+        inicializarCliente();
+        cargarProductosDesdeBD();
+        configurarEventListeners();
+        actualizarCarritoUI();
+        configurarModalProducto();
+        inicializarModalUbicacion();
+    });
+
+    // ✅ FUNCIÓN MEJORADA: Inicializar cliente con verificación de compra reciente
+    function inicializarCliente() {
+        // ✅ VERIFICAR SI HAY UNA COMPRA RECIENTE Y LIMPIAR CARRITO
+        const compraReciente = sessionStorage.getItem('compraExitosa');
+
+        if (compraReciente) {
+            console.log('🔄 Limpiando carrito por compra reciente detectada');
+            carrito = [];
+            localStorage.removeItem('carritoCliente');
+            sessionStorage.removeItem('compraExitosa');
+            sessionStorage.removeItem('carritoCheckout');
+
+            // Mostrar notificación de carrito limpiado
+            setTimeout(() => {
+                mostrarNotificacion('Carrito limpiado después de compra exitosa');
+            }, 1000);
+        } else {
+            // Cargar carrito normal si no hay compra reciente
+            cargarCarritoInicial();
+        }
+
+        actualizarContadorCarrito();
+        console.log('🛒 Carrito Sidebar: HABILITADO');
+    }
+
+    // ✅ NUEVA FUNCIÓN: Cargar carrito inicial con verificación
+    function cargarCarritoInicial() {
+        const carritoData = localStorage.getItem('carritoCliente');
+
+        // Verificar si el carrito está vacío o es inválido
+        if (!carritoData || carritoData === '[]' || carritoData === 'null') {
+            carrito = [];
+            localStorage.removeItem('carritoCliente');
+        } else {
+            try {
+                carrito = JSON.parse(carritoData);
+                console.log('📦 Carrito cargado:', carrito.length, 'productos');
+            } catch (error) {
+                console.error('❌ Error cargando carrito:', error);
+                carrito = [];
+                localStorage.removeItem('carritoCliente');
+            }
+        }
+    }
+
+    // ✅ FUNCIÓN GLOBAL: Limpiar completamente el carrito
+    function limpiarCarritoCompletamente() {
+        console.log('🗑️ Limpiando carrito en todas las ubicaciones...');
+
+        // Limpiar variables locales
+        carrito = [];
+
+        // Limpiar todos los almacenamientos
+        localStorage.removeItem('carritoCliente');
+        localStorage.removeItem('carrito');
+        sessionStorage.removeItem('carritoCheckout');
+        sessionStorage.setItem('compraExitosa', 'true'); // Marcar compra exitosa
+
+        // Actualizar UI
+        actualizarContadorCarrito();
+        actualizarCarritoUI();
+
+        console.log('✅ Carrito limpiado completamente');
+    }
+
+    // ✅ FUNCIÓN MEJORADA: Cargar productos desde la base de datos
+    async function cargarProductosDesdeBD() {
+        try {
+            console.log('🔄 Cargando productos desde la base de datos...');
+
+            // Cargar productos para "Cuida tu piel" (Categoría Cosmético)
+            const respuestaPiel = await fetch('/productos/api/categoria-home/Cosmético?size=6');
+            const dataPiel = await respuestaPiel.json();
+
+            // Cargar productos para "Vitaminas y Suplementos" (Categoría Suplemento)
+            const respuestaVitaminas = await fetch('/productos/api/categoria-home/Suplemento?size=6');
+            const dataVitaminas = await respuestaVitaminas.json();
+
+            // Cargar productos nuevos
+            const respuestaNuevos = await fetch('/productos/api/nuevos-home?size=7');
+            const dataNuevos = await respuestaNuevos.json();
+
+            // Cargar productos destacados
+            const respuestaDestacados = await fetch('/productos/api/destacados-home?size=8');
+            const dataDestacados = await respuestaDestacados.json();
+
+            console.log('📊 Resultados de la carga:');
+            console.log('  - Productos piel:', dataPiel.productos?.length || 0);
+            console.log('  - Productos vitaminas:', dataVitaminas.productos?.length || 0);
+            console.log('  - Productos nuevos:', dataNuevos.productos?.length || 0);
+            console.log('  - Productos destacados:', dataDestacados.productos?.length || 0);
+
+            if (dataPiel.success) {
+                cargarProductosEnContenedor(pielContainer, dataPiel.productos, 'piel');
+            } else {
+                mostrarErrorEnContenedor(pielContainer, 'Error cargando productos para cuidado de piel');
+            }
+
+            if (dataVitaminas.success) {
+                cargarProductosEnContenedor(vitaminasContainer, dataVitaminas.productos, 'vitaminas');
+            } else {
+                mostrarErrorEnContenedor(vitaminasContainer, 'Error cargando vitaminas y suplementos');
+            }
+
+            if (dataNuevos.success) {
+                cargarProductosEnContenedor(nuevosContainer, dataNuevos.productos, 'nuevos');
+            } else {
+                mostrarErrorEnContenedor(nuevosContainer, 'Error cargando productos nuevos');
+            }
+
+            if (dataDestacados.success) {
+                cargarProductosEnContenedor(destacadosContainer, dataDestacados.productos, 'destacados');
+            } else {
+                mostrarErrorEnContenedor(destacadosContainer, 'Error cargando productos destacados');
+            }
+
+            // Combinar todos los productos para el carrito
+            productosBD = [
+                ...(dataPiel.productos || []),
+                ...(dataVitaminas.productos || []),
+                ...(dataNuevos.productos || []),
+                ...(dataDestacados.productos || [])
+            ];
+
+            console.log('✅ Total de productos cargados para carrito:', productosBD.length);
+
+        } catch (error) {
+            console.error('❌ Error cargando productos desde BD:', error);
+            mostrarNotificacion('Error cargando productos', 'error');
+
+            // Mostrar errores en todos los contenedores
+            mostrarErrorEnContenedor(pielContainer, 'Error de conexión');
+            mostrarErrorEnContenedor(vitaminasContainer, 'Error de conexión');
+            mostrarErrorEnContenedor(nuevosContainer, 'Error de conexión');
+            mostrarErrorEnContenedor(destacadosContainer, 'Error de conexión');
+        }
+    }
+
+    // ✅ FUNCIÓN MEJORADA: Cargar productos en contenedores
+    function cargarProductosEnContenedor(contenedor, productosArray, tipo) {
+        if (!contenedor) return;
+
+        contenedor.innerHTML = '';
+
+        if (!productosArray || productosArray.length === 0) {
+            contenedor.innerHTML = `
+                <div class="no-products">
+                    <i class='bx bx-package'></i>
+                    <p>No hay productos disponibles</p>
+                    <small>Intenta más tarde</small>
+                </div>
+            `;
+            return;
+        }
+
+        productosArray.forEach(producto => {
+            const productCard = document.createElement('div');
+            productCard.className = 'product-card';
+            productCard.setAttribute('data-product-id', producto.id);
+
+            productCard.innerHTML = `
+                <img src="${obtenerImagenProducto(producto)}"
+                     alt="${producto.nombre}"
+                     class="product-image"
+                     onerror="this.src='https://via.placeholder.com/200x150/4CAF50/white?text=Imagen+no+disponible'">
+                <div class="product-info">
+                    <div class="product-brand">${producto.marca || 'Genérico'}</div>
+                    <div class="product-name">${producto.nombre}</div>
+                    <div class="product-price">$${formatearPrecio(producto.precio)}</div>
+                    <div class="product-presentation">${producto.presentacion || 'Sin presentación'}</div>
+                    <div class="product-stock ${producto.cantidad > 0 ? 'in-stock' : 'out-of-stock'}">
+                        ${producto.cantidad > 0 ? 'En stock' : 'Agotado'}
+                    </div>
+                </div>
+                <div class="product-actions">
+                    <button class="btn-details" onclick="mostrarModalProducto('${producto.id}')">Detalles</button>
+                    <button class="btn-buy" onclick="mostrarModalProducto('${producto.id}')"
+                            ${producto.cantidad <= 0 ? 'disabled' : ''}>
+                        ${producto.cantidad > 0 ? 'Comprar' : 'Agotado'}
+                    </button>
+                </div>
+            `;
+            contenedor.appendChild(productCard);
+        });
+
+        console.log(`✅ ${productosArray.length} productos cargados en ${tipo}`);
+    }
+
+    // ✅ NUEVA FUNCIÓN: Mostrar error en contenedor
+    function mostrarErrorEnContenedor(contenedor, mensaje) {
+        if (!contenedor) return;
+
+        contenedor.innerHTML = `
+            <div class="error-products">
+                <i class='bx bx-error-circle'></i>
+                <p>${mensaje}</p>
+                <button class="btn-retry" onclick="cargarProductosDesdeBD()">Reintentar</button>
+            </div>
+        `;
+    }
+
+    // ✅ NUEVA FUNCIÓN: Obtener imagen del producto
+    function obtenerImagenProducto(producto) {
+        if (producto.imagen && producto.imagen !== 'default.jpg' && producto.imagen !== 'default-product.jpg') {
+            return `/productos/images/${producto.imagen}`;
+        }
+        // Imagen por defecto con el nombre del producto
+        return `https://via.placeholder.com/200x150/4CAF50/white?text=${encodeURIComponent(producto.nombre.substring(0, 20))}`;
+    }
+
+    // ✅ NUEVA FUNCIÓN: Formatear precio
+    function formatearPrecio(precio) {
+        return new Intl.NumberFormat('es-CO').format(precio);
+    }
+
+    // ✅ CONFIGURACIÓN DEL MODAL DE PRODUCTO MEJORADO
+    function configurarModalProducto() {
+        // Event listeners para el modal mejorado
+        if (modalClose) {
+            modalClose.addEventListener('click', cerrarModalProducto);
+        }
+
+        if (btnAddToCart) {
+            btnAddToCart.addEventListener('click', agregarAlCarritoDesdeModal);
+        }
+
+        // Cerrar modal al hacer clic fuera
+        if (productModal) {
+            productModal.addEventListener('click', function(event) {
+                if (event.target === productModal) {
+                    cerrarModalProducto();
+                }
+            });
+        }
+
+        // Cerrar modal con tecla Escape
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape' && productModal.classList.contains('active')) {
+                cerrarModalProducto();
+            }
+        });
+    }
+
+    // ✅ FUNCIÓN MEJORADA: Mostrar modal del producto
+    function mostrarModalProducto(id) {
+        productoActual = productosBD.find(p => p.id === id);
+
+        if (productoActual) {
+            // Llenar el modal con SOLO la información esencial
+            modalProductName.textContent = productoActual.nombre;
+            modalProductPresentation.textContent = productoActual.presentacion || 'Sin presentación';
+            modalProductPrice.textContent = `$${formatearPrecio(productoActual.precio)}`;
+            modalProductImage.src = obtenerImagenProducto(productoActual);
+            modalProductImage.alt = productoActual.nombre;
+
+            // Habilitar/deshabilitar botón según stock
+            if (productoActual.cantidad <= 0) {
+                btnAddToCart.disabled = true;
+                btnAddToCart.textContent = 'Producto Agotado';
+                btnAddToCart.style.backgroundColor = '#ccc';
+            } else {
+                btnAddToCart.disabled = false;
+                btnAddToCart.textContent = 'Añadir al carrito';
+                btnAddToCart.style.backgroundColor = '';
+            }
+
+            // Mostrar el modal
+            productModal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+
+            console.log(`✅ Modal abierto para: ${productoActual.nombre}`);
+        } else {
+            mostrarNotificacion('Producto no encontrado', 'error');
+        }
+    }
+
+    // ✅ FUNCIÓN MEJORADA: Cerrar modal del producto
+    function cerrarModalProducto() {
+        if (productModal) {
+            productModal.classList.remove('active');
+            document.body.style.overflow = '';
+            productoActual = null;
+        }
+    }
+
+    // ✅ FUNCIÓN CORREGIDA: Agregar al carrito desde el modal
+    function agregarAlCarritoDesdeModal() {
+        if (!productoActual) return;
+
+        if (productoActual.cantidad <= 0) {
+            mostrarNotificacion('Producto agotado', 'error');
+            return;
+        }
+
+        const productoExistente = carrito.find(item => item.id === productoActual.id);
+
+        if (productoExistente) {
+            productoExistente.cantidad += 1;
+        } else {
+            carrito.push({
+                ...productoActual,
+                cantidad: 1
+            });
+        }
+
+        // Guardar en localStorage
+        guardarCarrito();
+
+        // Actualizar contador del carrito
+        actualizarContadorCarrito();
+
+        // ✅ CORRECIÓN: Actualizar la UI completa del carrito
+        actualizarCarritoUI();
+
+        // Mostrar notificación
+        mostrarNotificacion(`✅ ${productoActual.nombre} agregado al carrito`);
+
+        // Cerrar el modal inmediatamente
+        cerrarModalProducto();
+
+        console.log(`🛒 Producto agregado: ${productoActual.nombre}`);
+    }
+
+    // SIDEBAR DEL CARRITO - COMPORTAMIENTO NUEVO
+    function abrirCarrito() {
+        if (cartSidebar && cartOverlay) {
+            cartSidebar.classList.add('active');
+            cartOverlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            // ✅ CORRECIÓN: Asegurar que se muestre el estado actual del carrito
+            actualizarCarritoUI();
+        }
+    }
+
+    function cerrarCarrito() {
+        if (cartSidebar && cartOverlay) {
+            cartSidebar.classList.remove('active');
+            cartOverlay.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    }
+
+    function actualizarCarritoUI() {
+        actualizarContadorCarrito();
+
+        // Limpiar items del carrito
+        if (cartItems) {
+            cartItems.innerHTML = '';
+        }
+
+        if (carrito.length === 0) {
+            // Mostrar estado vacío
+            if (cartEmpty) cartEmpty.classList.add('active');
+            if (cartSummary) cartSummary.style.display = 'none';
+        } else {
+            // Mostrar productos
+            if (cartEmpty) cartEmpty.classList.remove('active');
+            if (cartSummary) cartSummary.style.display = 'block';
+
+            carrito.forEach(item => {
+                const cartItem = document.createElement('div');
+                cartItem.className = 'cart-item';
+                cartItem.innerHTML = `
+                    <img src="${obtenerImagenProducto(item)}" alt="${item.nombre}" class="cart-item-image">
+                    <div class="cart-item-details">
+                        <div class="cart-item-name">${item.nombre}</div>
+                        <div class="cart-item-price">$${formatearPrecio(item.precio)}</div>
+                        <div class="cart-item-controls">
+                            <button class="cart-quantity-btn" onclick="decrementarCantidad('${item.id}')">-</button>
+                            <span class="cart-quantity">${item.cantidad}</span>
+                            <button class="cart-quantity-btn" onclick="incrementarCantidad('${item.id}')">+</button>
+                            <button class="cart-item-remove" onclick="eliminarDelCarrito('${item.id}')">
+                                <i class='bx bx-trash'></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                if (cartItems) {
+                    cartItems.appendChild(cartItem);
+                }
+            });
+
+            // Actualizar totales
+            const subtotal = carrito.reduce((total, item) => total + (item.precio * item.cantidad), 0);
+            const envio = subtotal > 50000 ? 0 : 3500;
+            const total = subtotal + envio;
+
+            if (cartSubtotal) cartSubtotal.textContent = `$${formatearPrecio(subtotal)}`;
+            if (cartShipping) cartShipping.textContent = envio === 0 ? 'Gratis' : `$${formatearPrecio(envio)}`;
+            if (cartTotal) cartTotal.textContent = `$${formatearPrecio(total)}`;
+        }
+    }
+
+    // ✅ FUNCIONES CORREGIDAS: Actualizar UI cuando se modifica el carrito
+    function incrementarCantidad(id) {
+        const item = carrito.find(item => item.id === id);
+        if (item) {
+            // Verificar stock disponible
+            const productoBD = productosBD.find(p => p.id === id);
+            if (productoBD && item.cantidad >= productoBD.cantidad) {
+                mostrarNotificacion('No hay más stock disponible', 'error');
+                return;
+            }
+
+            item.cantidad++;
+            guardarCarrito();
+            actualizarContadorCarrito();
+            actualizarCarritoUI(); // ✅ CORRECIÓN: Actualizar UI
+        }
+    }
+
+    function decrementarCantidad(id) {
+        const item = carrito.find(item => item.id === id);
+        if (item && item.cantidad > 1) {
+            item.cantidad--;
+            guardarCarrito();
+            actualizarContadorCarrito();
+            actualizarCarritoUI(); // ✅ CORRECIÓN: Actualizar UI
+        }
+    }
+
+    function eliminarDelCarrito(id) {
+        carrito = carrito.filter(item => item.id !== id);
+        guardarCarrito();
+        actualizarContadorCarrito();
+        actualizarCarritoUI(); // ✅ CORRECIÓN: Actualizar UI
+        mostrarNotificacion('Producto eliminado del carrito');
+    }
+
+    function vaciarCarrito() {
+        carrito = [];
+        guardarCarrito();
+        actualizarCarritoUI();
+        mostrarNotificacion('Carrito vaciado');
+    }
+
+    // ✅ FUNCIÓN CORREGIDA: Finalizar compra - Redirige al checkout
+    function finalizarCompra() {
+        if (carrito.length === 0) {
+            mostrarNotificacion('Tu carrito está vacío', 'error');
+            return;
+        }
+
+        // ✅ CORRECIÓN: Guardar carrito en sessionStorage para el checkout
+        sessionStorage.setItem('carritoCheckout', JSON.stringify(carrito));
+
+        mostrarNotificacion('Redirigiendo al checkout...');
+
+        // ✅ CORRECIÓN: Redirigir al checkout
+        setTimeout(() => {
+            cerrarCarrito();
+            window.location.href = '/carrito/checkout';
+        }, 1000);
+    }
+
+    function guardarCarrito() {
+        localStorage.setItem('carritoCliente', JSON.stringify(carrito));
+    }
+
+    // Funciones del carrito
+    function actualizarContadorCarrito() {
+        const totalItems = carrito.reduce((total, item) => total + item.cantidad, 0);
+        if (cartCount) {
+            cartCount.textContent = totalItems;
+        }
+    }
+
+    // Configurar event listeners
+    function configurarEventListeners() {
+        // Eventos del carrito sidebar
+        if (cartButton) {
+            cartButton.addEventListener('click', abrirCarrito);
+        }
+
+        if (cartClose) {
+            cartClose.addEventListener('click', cerrarCarrito);
+        }
+
+        if (cartOverlay) {
+            cartOverlay.addEventListener('click', cerrarCarrito);
+        }
+
+        // ✅ CORRECIÓN: Conectar el botón de checkout
+        if (btnCheckout) {
+            btnCheckout.addEventListener('click', finalizarCompra);
+        }
+
+        if (btnClearCart) {
+            btnClearCart.addEventListener('click', vaciarCarrito);
+        }
+
+        // Botón explorar productos
+        const exploreProducts = document.getElementById('exploreProducts');
+        if (exploreProducts) {
+            exploreProducts.addEventListener('click', function() {
+                document.querySelector('.featured-products').scrollIntoView({ behavior: 'smooth' });
+            });
+        }
+
+        // Eventos del modal de logout
+        if (logoutModalClose) {
+            logoutModalClose.addEventListener('click', cerrarModalLogout);
+        }
+
+        if (btnCancelLogout) {
+            btnCancelLogout.addEventListener('click', cerrarModalLogout);
+        }
+
+        if (btnConfirmLogout) {
+            btnConfirmLogout.addEventListener('click', function() {
+                window.location.href = '/logout';
+            });
+        }
+
+        if (logoutModal) {
+            logoutModal.addEventListener('click', function(event) {
+                if (event.target === logoutModal) {
+                    cerrarModalLogout();
+                }
+            });
+        }
+    }
+
+    // ✅ INICIALIZACIÓN DEL MODAL DE UBICACIÓN
+    function inicializarModalUbicacion() {
+        // Inicializar mapa cuando se abra el modal
+        if (btnUbicacion) {
+            btnUbicacion.addEventListener('click', function() {
+                abrirModalUbicacion();
+                if (!mapa) {
+                    inicializarMapa();
+                }
+                cargarDireccionesGuardadas();
+            });
+        }
+
+        // Cerrar modal
+        if (ubicacionModalClose) {
+            ubicacionModalClose.addEventListener('click', cerrarModalUbicacion);
+        }
+
+        // Cerrar modal al hacer clic fuera
+        if (ubicacionModal) {
+            ubicacionModal.addEventListener('click', function(event) {
+                if (event.target === ubicacionModal) {
+                    cerrarModalUbicacion();
+                }
+            });
+        }
+
+        // Cerrar modal con tecla Escape
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape' && ubicacionModal.classList.contains('active')) {
+                cerrarModalUbicacion();
+            }
+        });
+
+        // Buscador de direcciones
+        if (direccionBuscador) {
+            direccionBuscador.addEventListener('keypress', function(event) {
+                if (event.key === 'Enter') {
+                    buscarDireccion();
+                }
+            });
+        }
+
+        // Botones de acción
+        if (btnConfirmarDireccion) {
+            btnConfirmarDireccion.addEventListener('click', confirmarDireccion);
+        }
+
+        if (btnOtraDireccion) {
+            btnOtraDireccion.addEventListener('click', agregarOtraDireccion);
+        }
+    }
+
+    function abrirModalUbicacion() {
+        if (ubicacionModal) {
+            ubicacionModal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    function cerrarModalUbicacion() {
+        if (ubicacionModal) {
+            ubicacionModal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    }
+
+    function inicializarMapa() {
+        // Coordenadas por defecto (Bogotá, Colombia)
+        const coordenadasPorDefecto = [4.6097, -74.0817];
+
+        // Inicializar mapa
+        mapa = L.map('ubicacionMapa').setView(coordenadasPorDefecto, 13);
+
+        // Agregar capa de tiles (usando OpenStreetMap)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(mapa);
+
+        // Agregar marcador inicial
+        marcador = L.marker(coordenadasPorDefecto, {
+            draggable: true
+        }).addTo(mapa);
+
+        // Evento cuando se mueve el marcador
+        marcador.on('dragend', function(event) {
+            const posicion = event.target.getLatLng();
+            actualizarDireccionDesdeCoordenadas(posicion.lat, posicion.lng);
+        });
+
+        // Evento al hacer clic en el mapa
+        mapa.on('click', function(event) {
+            const { lat, lng } = event.latlng;
+
+            if (marcador) {
+                marcador.setLatLng([lat, lng]);
+            } else {
+                marcador = L.marker([lat, lng], {
+                    draggable: true
+                }).addTo(mapa);
+            }
+
+            actualizarDireccionDesdeCoordenadas(lat, lng);
+        });
+
+        // Intentar obtener ubicación del usuario
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const userLat = position.coords.latitude;
+                    const userLng = position.coords.longitude;
+
+                    mapa.setView([userLat, userLng], 15);
+
+                    if (marcador) {
+                        marcador.setLatLng([userLat, userLng]);
+                    } else {
+                        marcador = L.marker([userLat, userLng], {
+                            draggable: true
+                        }).addTo(mapa);
+                    }
+
+                    actualizarDireccionDesdeCoordenadas(userLat, userLng);
+                },
+                function(error) {
+                    console.log('Error obteniendo ubicación:', error);
+                    mostrarNotificacion('No se pudo obtener tu ubicación automática', 'error');
+                }
+            );
+        }
+    }
+
+    function buscarDireccion() {
+        const direccion = direccionBuscador.value.trim();
+
+        if (!direccion) {
+            mostrarNotificacion('Por favor ingresa una dirección', 'error');
+            return;
+        }
+
+        // Simulación de búsqueda de dirección (en producción usarías un servicio de geocoding)
+        mostrarNotificacion(`Buscando: ${direccion}`);
+
+        // Simular búsqueda exitosa después de 1 segundo
+        setTimeout(() => {
+            // Coordenadas simuladas para la búsqueda
+            const lat = 4.6097 + (Math.random() - 0.5) * 0.1;
+            const lng = -74.0817 + (Math.random() - 0.5) * 0.1;
+
+            mapa.setView([lat, lng], 15);
+
+            if (marcador) {
+                marcador.setLatLng([lat, lng]);
+            } else {
+                marcador = L.marker([lat, lng], {
+                    draggable: true
+                }).addTo(mapa);
+            }
+
+            // Actualizar campos con datos simulados
+            actualizarDireccionDesdeCoordenadas(lat, lng);
+
+            mostrarNotificacion('Dirección encontrada en el mapa');
+        }, 1000);
+    }
+
+    function actualizarDireccionDesdeCoordenadas(lat, lng) {
+        // Simulación de reverse geocoding
+        // En producción, usarías un servicio como Nominatim o Google Geocoding API
+
+        if (ciudad) ciudad.value = "Bogotá";
+        if (barrio) barrio.value = "Chapinero";
+        if (direccion) direccion.value = `Calle 72 # 12-${Math.floor(Math.random() * 100)}`;
+
+        mostrarNotificacion('Ubicación actualizada en el mapa');
+    }
+
+    function cargarDireccionesGuardadas() {
+        if (!direccionesLista) return;
+
+        direccionesLista.innerHTML = '';
+
+        if (direccionesGuardadas.length === 0) {
+            direccionesLista.innerHTML = `
+                <div class="no-addresses">
+                    <i class='bx bx-map-pin'></i>
+                    <p class="no-addresses-text">No tienes direcciones guardadas</p>
+                    <p class="no-addresses-subtext">Agrega tu primera dirección usando el formulario</p>
+                </div>
+            `;
+            return;
+        }
+
+        direccionesGuardadas.forEach((dir, index) => {
+            const direccionElement = document.createElement('div');
+            direccionElement.className = 'address-card';
+            direccionElement.innerHTML = `
+                <div class="address-card-header">
+                    <div class="address-radio"></div>
+                    <div class="address-name">${dir.nombre || 'Dirección principal'}</div>
+                    ${dir.activa ? '<span class="address-default">Activa</span>' : ''}
+                </div>
+                <div class="address-details">
+                    <p>${dir.direccion}</p>
+                    <p>${dir.ciudad} - ${dir.barrio}</p>
+                    <p>${dir.destinatario} - ${dir.telefono}</p>
+                </div>
+                <div class="address-actions">
+                    <button class="btn-edit" onclick="editarDireccion(${index})">
+                        <i class='bx bx-edit'></i> Editar
+                    </button>
+                    <button class="btn-delete" onclick="eliminarDireccion(${index})">
+                        <i class='bx bx-trash'></i> Eliminar
+                    </button>
+                </div>
+            `;
+            direccionesLista.appendChild(direccionElement);
+        });
+    }
+
+    function confirmarDireccion() {
+        // Validar campos obligatorios
+        if (!ciudad.value || !direccion.value || !destinatario.value) {
+            mostrarNotificacion('Por favor completa los campos obligatorios', 'error');
+            return;
+        }
+
+        const nuevaDireccion = {
+            ciudad: ciudad.value,
+            barrio: barrio.value,
+            direccion: direccion.value,
+            apartamento: apartamento.value,
+            telefono: telefono.value,
+            destinatario: destinatario.value,
+            activa: true,
+            fecha: new Date().toISOString()
+        };
+
+        // Marcar todas las direcciones como no activas
+        direccionesGuardadas.forEach(dir => dir.activa = false);
+
+        // Agregar nueva dirección
+        direccionesGuardadas.push(nuevaDireccion);
+
+        // Guardar en localStorage
+        localStorage.setItem('direccionesCliente', JSON.stringify(direccionesGuardadas));
+
+        mostrarNotificacion('¡Dirección confirmada exitosamente!');
+        cerrarModalUbicacion();
+
+        // Actualizar la lista
+        cargarDireccionesGuardadas();
+    }
+
+    function agregarOtraDireccion() {
+        // Limpiar formulario para nueva dirección
+        if (ciudad) ciudad.value = '';
+        if (barrio) barrio.value = '';
+        if (direccion) direccion.value = '';
+        if (apartamento) apartamento.value = '';
+        if (telefono) telefono.value = '';
+        if (destinatario) destinatario.value = '';
+
+        mostrarNotificacion('Puedes agregar una nueva dirección');
+    }
+
+    function editarDireccion(index) {
+        const dir = direccionesGuardadas[index];
+
+        // Llenar formulario con datos existentes
+        if (ciudad) ciudad.value = dir.ciudad;
+        if (barrio) barrio.value = dir.barrio;
+        if (direccion) direccion.value = dir.direccion;
+        if (apartamento) apartamento.value = dir.apartamento || '';
+        if (telefono) telefono.value = dir.telefono;
+        if (destinatario) destinatario.value = dir.destinatario;
+
+        mostrarNotificacion('Puedes editar la dirección seleccionada');
+    }
+
+    function eliminarDireccion(index) {
+        if (confirm('¿Estás seguro de que quieres eliminar esta dirección?')) {
+            direccionesGuardadas.splice(index, 1);
+            localStorage.setItem('direccionesCliente', JSON.stringify(direccionesGuardadas));
+            cargarDireccionesGuardadas();
+            mostrarNotificacion('Dirección eliminada');
+        }
+    }
+
+    // Modal de logout
+    function abrirModalLogout() {
+        if (logoutModal) {
+            logoutModal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    function cerrarModalLogout() {
+        if (logoutModal) {
+            logoutModal.style.display = 'none';
+            document.body.style.overflow = '';
+        }
+    }
+
+    // Notificación
+    function mostrarNotificacion(mensaje, tipo = 'success') {
+        if (notification && notificationMessage) {
+            notificationMessage.textContent = mensaje;
+            notification.className = 'notification';
+            notification.classList.add('active', tipo);
+
+            setTimeout(() => {
+                notification.classList.remove('active');
+            }, 3000);
+        }
+    }
+
+    // Funciones globales
+    window.abrirCarrito = abrirCarrito;
+    window.mostrarModalProducto = mostrarModalProducto;
+    window.decrementarCantidad = decrementarCantidad;
+    window.incrementarCantidad = incrementarCantidad;
+    window.eliminarDelCarrito = eliminarDelCarrito;
+    window.editarDireccion = editarDireccion;
+    window.eliminarDireccion = eliminarDireccion;
+    window.abrirModalLogout = abrirModalLogout;
+    window.cargarProductosDesdeBD = cargarProductosDesdeBD;
+    window.limpiarCarritoCompletamente = limpiarCarritoCompletamente;
+</script>
+</body>
+</html>

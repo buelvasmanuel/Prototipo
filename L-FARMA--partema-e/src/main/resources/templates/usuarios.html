@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Usuarios - L Farma</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
+    <link rel="stylesheet" href="/estiloprincipal.css">
+    <style>
+        .logout-btn {
+            position: fixed;
+            top: 20px;
+            right: 30px;
+            background: #e74c3c;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.6rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.4);
+            z-index: 1050;
+            text-decoration: none;
+        }
+
+        .logout-btn:hover {
+            background: #c0392b;
+            transform: scale(1.1) rotate(-10deg);
+            box-shadow: 0 6px 20px rgba(231, 76, 60, 0.5);
+        }
+
+        .page-title-container {
+            background-color: #2ECC71;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .page-title {
+            margin: 0;
+            font-size: 1.8rem;
+        }
+
+        .page-subtitle {
+            margin: 5px 0 0 0;
+            opacity: 0.9;
+        }
+
+        .user-card {
+            border-left: 4px solid #2ECC71;
+            transition: all 0.3s ease;
+        }
+
+        .user-card.admin {
+            border-left-color: #e74c3c;
+        }
+
+        .user-card.empleado {
+            border-left-color: #3498db;
+        }
+
+        .user-card.cliente {
+            border-left-color: #2ECC71;
+        }
+
+        .user-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .role-badge {
+            font-size: 0.8rem;
+            padding: 4px 8px;
+        }
+
+        .email-status {
+            font-size: 0.75rem;
+            padding: 2px 6px;
+        }
+
+        .fixed-toggle-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: #2ECC71;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.6rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4);
+            z-index: 1050;
+        }
+
+        .fixed-toggle-btn:hover {
+            background: #25a25a;
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(46, 204, 113, 0.5);
+        }
+
+        .stats-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stats-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #2ECC71;
+            margin-bottom: 5px;
+        }
+
+        .stats-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+
+        /* ✅ CORREGIDO: Estilos para el modal funcional */
+        .modal-header-success {
+            background: linear-gradient(135deg, #2ECC71, #27ae60);
+            color: white;
+        }
+
+        .btn-logout {
+            background: #e74c3c;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-logout:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+        }
+
+        .action-buttons {
+            white-space: nowrap;
+        }
+
+        .search-box {
+            max-width: 500px;
+        }
+
+        .pagination-container {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        .page-size-selector {
+            width: auto;
+            display: inline-block;
+        }
+
+        /* ✅ CORREGIDO: Estilos para el menu activo */
+        .nav-link.active {
+            background: linear-gradient(90deg, #2ECC71 0%, #27ae60 100%) !important;
+            color: #ffffff !important;
+            box-shadow: 0 6px 20px rgba(46, 204, 113, 0.4) !important;
+            transform: translateX(10px) !important;
+            font-weight: 600 !important;
+        }
+
+        .nav-link.active i {
+            color: #ffffff !important;
+        }
+
+        /* ✅ CORREGIDO: Estilos para el formulario de usuario */
+        .form-control:focus {
+            border-color: #2ECC71;
+            box-shadow: 0 0 0 0.2rem rgba(46, 204, 113, 0.25);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #2ECC71, #27ae60);
+            border: none;
+        }
+
+        .btn-success:hover {
+            background: linear-gradient(135deg, #27ae60, #219653);
+            transform: translateY(-2px);
+        }
+
+        /* ✅ CORREGIDO: Estilos para responsive */
+        .full-width-centered {
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        /* ✅ NUEVO: Overlay para móviles */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        /* ✅ CORREGIDO: Estilos para loading states */
+        .loading {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* ✅ CORREGIDO: Estilos para estados vacíos */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            display: block;
+            opacity: 0.5;
+        }
+
+        /* ✅ CORREGIDO: Mejoras responsive */
+        @media (max-width: 768px) {
+            .action-buttons .btn-group {
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .action-buttons .dropdown {
+                width: 100%;
+            }
+
+            .action-buttons .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <!-- Overlay para móviles -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <nav id="sidebar" class="col-md-3 col-lg-2 d-md-block sidebar">
+            <div class="logo-container d-flex align-items-center">
+                <div class="logo">
+                    <img src="/f5.jpg" alt="L Farma Logo" class="logo-img" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjMzQ5OERCiIvPgo8dGV4dCB4PSIyMCIgeT0iMjUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkxGPC90ZXh0Pgo8L3N2Zz4K'">
+                </div>
+            </div>
+            <hr class="sidebar-divider">
+            <div class="position-sticky">
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/dashboard_admin}"
+                           th:classappend="${activePage == 'dashboard'} ? 'active' : ''">
+                            <i class='bx bxs-dashboard'></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/productos/registrar-productos}"
+                           th:classappend="${activePage == 'registrar-productos'} ? 'active' : ''">
+                            <i class='bx bx-package'></i> Registrar Productos
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/productos}"
+                           th:classappend="${activePage == 'productos'} ? 'active' : ''">
+                            <i class='bx bx-layer'></i> Visualizar Productos
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/facturas/crear}"
+                           th:classappend="${activePage == 'crear-factura'} ? 'active' : ''">
+                            <i class='bx bx-receipt'></i> Generación de Ventas
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/facturas}"
+                           th:classappend="${activePage == 'facturas'} ? 'active' : ''">
+                            <i class='bx bx-chart'></i> Visualización de Ventas
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/clientes/gestion}"
+                           th:classappend="${activePage == 'clientes'} ? 'active' : ''">
+                            <i class='bx bx-group'></i> Clientes
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" th:href="@{/admin/usuarios}">
+                            <i class='bx bx-user-plus'></i> Gestión de Usuarios
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/predicciones}"
+                           th:classappend="${activePage == 'predicciones'} ? 'active' : ''">
+                            <i class='bx bx-brain'></i> Predicciones IA
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/predicciones/dashboard}"
+                           th:classappend="${activePage == 'dashboard-ia'} ? 'active' : ''">
+                            <i class='bx bx-stats'></i> Dashboard IA
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Botón hamburguesa -->
+        <button id="toggleSidebar" class="fixed-toggle-btn">
+            <i class="bx bx-menu"></i>
+        </button>
+
+        <!-- ✅ CORREGIDO: Botón de cerrar sesión FUNCIONAL -->
+        <a id="logoutBtn" class="logout-btn" title="Cerrar sesión" data-bs-toggle="modal" data-bs-target="#confirmLogoutModal">
+            <i class='bx bx-power-off'></i>
+        </a>
+
+        <!-- Main Content -->
+        <main id="mainContent" class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+            <div class="content-container">
+                <!-- Mensajes de éxito/error -->
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+                    <i class='bx bx-check-circle me-2'></i>
+                    <span th:text="${success}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+                    <i class='bx bx-error-circle me-2'></i>
+                    <span th:text="${error}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+
+                <!-- Encabezado -->
+                <div class="page-title-container">
+                    <h1 class="page-title">Gestión de Usuarios</h1>
+                    <p class="page-subtitle">Administre los usuarios del sistema (Solo Admin y Empleados)</p>
+                </div>
+
+                <!-- ✅ CORREGIDO: Estadísticas con datos reales -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="stats-card">
+                            <div class="stats-number" th:text="${totalUsuarios}">0</div>
+                            <div class="stats-label">Total Usuarios</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stats-card" style="background: linear-gradient(135deg, #e74c3c, #c0392b); color: white;">
+                            <div class="stats-number" th:text="${totalAdmins}">0</div>
+                            <div class="stats-label">Administradores</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stats-card" style="background: linear-gradient(135deg, #3498db, #2980b9); color: white;">
+                            <div class="stats-number" th:text="${totalEmpleados}">0</div>
+                            <div class="stats-label">Empleados</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stats-card" style="background: linear-gradient(135deg, #2ECC71, #27ae60); color: white;">
+                            <div class="stats-number" th:text="${totalClientes}">0</div>
+                            <div class="stats-label">Clientes</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Barra de búsqueda y controles -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <form th:action="@{/admin/usuarios}" method="get" class="d-flex">
+                            <div class="input-group search-box">
+                                <input type="text" name="search" class="form-control"
+                                       th:value="${search}"
+                                       placeholder="Buscar usuarios por username o email...">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class='bx bx-search'></i> Buscar
+                                </button>
+                                <a th:href="@{/admin/usuarios}" class="btn btn-outline-secondary" th:if="${search}">
+                                    <i class='bx bx-x'></i> Limpiar
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <!-- ✅ CORREGIDO: Botón Agregar Usuario FUNCIONAL -->
+                        <button type="button" class="btn btn-primary me-2" data-bs-toggle="modal" data-bs-target="#agregarUsuarioModal">
+                            <i class='bx bx-plus'></i> Agregar Usuario
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" id="reloadBtn" title="Recargar lista">
+                            <i class='bx bx-refresh'></i>
+                        </button>
+                        <span class="ms-3 text-muted">
+                            <i class='bx bx-info-circle'></i>
+                            Mostrando <strong th:text="${usuarios.size()}">0</strong> de <strong th:text="${totalItems}">0</strong> usuarios
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Tabla de usuarios -->
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Teléfono</th>
+                            <th>Rol</th>
+                            <th>Estado Email</th>
+                            <th class="action-buttons">Acciones</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="usuario : ${usuarios}"
+                            th:classappend="${usuario.rol == 'ADMIN'} ? 'user-card admin' :
+                                           (${usuario.rol == 'EMPLEADO'} ? 'user-card empleado' : 'user-card cliente')">
+                            <td>
+                                <strong th:text="${usuario.id}"></strong>
+                            </td>
+                            <td>
+                                <strong th:text="${usuario.username}"></strong>
+                                <th:block th:if="${usuario.username == username}">
+                                    <br><small class="text-muted"><i class='bx bx-user'></i> Tú</small>
+                                </th:block>
+                            </td>
+                            <td>
+                                <span th:text="${usuario.email} ?: 'No registrado'"
+                                      th:class="${usuario.email} ? '' : 'text-muted'"></span>
+                            </td>
+                            <td>
+                                <span th:text="${usuario.telefono} ?: 'No registrado'"
+                                      th:class="${usuario.telefono} ? '' : 'text-muted'"></span>
+                            </td>
+                            <td>
+                                <span th:if="${usuario.rol == 'ADMIN'}" class="badge bg-danger role-badge">
+                                    <i class='bx bx-shield'></i> ADMIN
+                                </span>
+                                <span th:if="${usuario.rol == 'EMPLEADO'}" class="badge bg-info role-badge">
+                                    <i class='bx bx-user'></i> EMPLEADO
+                                </span>
+                                <span th:if="${usuario.rol == 'CLIENTE'}" class="badge bg-success role-badge">
+                                    <i class='bx bx-user-circle'></i> CLIENTE
+                                </span>
+                            </td>
+                            <td>
+                                <span th:if="${usuario.emailVerificado}" class="badge bg-success email-status">
+                                    <i class='bx bx-check'></i> Verificado
+                                </span>
+                                <span th:unless="${usuario.emailVerificado}" class="badge bg-warning email-status">
+                                    <i class='bx bx-time'></i> No verificado
+                                </span>
+                            </td>
+                            <td class="action-buttons">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <!-- Cambiar rol (solo para usuarios que no sean el actual) -->
+                                    <th:block th:if="${usuario.username != username}">
+                                        <div class="dropdown">
+                                            <button class="btn btn-warning btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                                <i class='bx bx-transfer'></i> Rol
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                <li th:if="${usuario.rol != 'ADMIN'}">
+                                                    <a class="dropdown-item" href="#"
+                                                       th:onclick="'cambiarRol(\'' + ${usuario.username} + '\', \'ADMIN\')'">
+                                                        <i class='bx bx-shield text-danger'></i> Convertir a ADMIN
+                                                    </a>
+                                                </li>
+                                                <li th:if="${usuario.rol != 'EMPLEADO'}">
+                                                    <a class="dropdown-item" href="#"
+                                                       th:onclick="'cambiarRol(\'' + ${usuario.username} + '\', \'EMPLEADO\')'">
+                                                        <i class='bx bx-user text-info'></i> Convertir a EMPLEADO
+                                                    </a>
+                                                </li>
+                                                <li th:if="${usuario.rol != 'CLIENTE'}">
+                                                    <a class="dropdown-item" href="#"
+                                                       th:onclick="'cambiarRol(\'' + ${usuario.username} + '\', \'CLIENTE\')'">
+                                                        <i class='bx bx-user-circle text-success'></i> Convertir a CLIENTE
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+
+                                        <!-- Eliminar usuario -->
+                                        <button type="button"
+                                                class="btn btn-danger btn-sm delete-user-btn"
+                                                th:attr="data-username=${usuario.username}"
+                                                title="Eliminar Usuario">
+                                            <i class='bx bx-trash'></i>
+                                        </button>
+                                    </th:block>
+                                    <th:block th:if="${usuario.username == username}">
+                                        <span class="text-muted small">Acciones no disponibles</span>
+                                    </th:block>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${usuarios.isEmpty()}">
+                            <td colspan="7" class="text-center py-4 text-muted">
+                                <i class='bx bx-user-x' style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                                <h5>No hay usuarios registrados</h5>
+                                <p class="text-muted" th:if="${search}">
+                                    No se encontraron usuarios para "<span th:text="${search}"></span>"
+                                </p>
+                                <p class="text-muted" th:unless="${search}">
+                                    Comience agregando el primer usuario al sistema
+                                </p>
+                                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#agregarUsuarioModal">
+                                    <i class='bx bx-plus'></i> Agregar Primer Usuario
+                                </button>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- ✅ CORREGIDO: Paginación REAL Y FUNCIONAL -->
+                <div th:if="${totalPages > 1}" class="pagination-container mt-4">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                        <div class="pagination-info">
+                            <span class="text-muted">
+                                Mostrando <strong th:text="${#numbers.formatInteger(usuarios.size(), 0)}">0</strong> de
+                                <strong th:text="${#numbers.formatInteger(totalItems, 0)}">0</strong> usuarios
+                                - Página <strong th:text="${currentPage + 1}">1</strong> de
+                                <strong th:text="${totalPages}">1</strong>
+                            </span>
+                        </div>
+
+                        <nav aria-label="Paginación de usuarios">
+                            <ul class="pagination mb-0">
+                                <!-- Primera página -->
+                                <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled' : ''">
+                                    <a class="page-link" th:href="@{/admin/usuarios(page=0, size=${pageSize}, search=${search})}"
+                                       aria-label="Primera página">
+                                        <i class='bx bx-first-page'></i>
+                                    </a>
+                                </li>
+
+                                <!-- Página anterior -->
+                                <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled' : ''">
+                                    <a class="page-link" th:href="@{/admin/usuarios(page=${currentPage - 1}, size=${pageSize}, search=${search})}"
+                                       aria-label="Página anterior">
+                                        <i class='bx bx-chevron-left'></i>
+                                    </a>
+                                </li>
+
+                                <!-- Páginas alrededor de la actual -->
+                                <li th:each="i : ${#numbers.sequence(max(0, currentPage - 2), min(totalPages - 1, currentPage + 2))}"
+                                    class="page-item" th:classappend="${i == currentPage} ? 'active' : ''">
+                                    <a class="page-link"
+                                       th:href="@{/admin/usuarios(page=${i}, size=${pageSize}, search=${search})}"
+                                       th:text="${i + 1}"></a>
+                                </li>
+
+                                <!-- Página siguiente -->
+                                <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled' : ''">
+                                    <a class="page-link" th:href="@{/admin/usuarios(page=${currentPage + 1}, size=${pageSize}, search=${search})}"
+                                       aria-label="Página siguiente">
+                                        <i class='bx bx-chevron-right'></i>
+                                    </a>
+                                </li>
+
+                                <!-- Última página -->
+                                <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled' : ''">
+                                    <a class="page-link" th:href="@{/admin/usuarios(page=${totalPages - 1}, size=${pageSize}, search=${search})}"
+                                       aria-label="Última página">
+                                        <i class='bx bx-last-page'></i>
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
+
+                        <div class="page-size-control">
+                            <label for="pageSizeSelect" class="form-label mb-0 me-2 small">Mostrar:</label>
+                            <select id="pageSizeSelect" class="form-select form-select-sm page-size-selector"
+                                    onchange="changePageSize(this)" style="width: auto;">
+                                <option th:selected="${pageSize == 5}" value="5">5</option>
+                                <option th:selected="${pageSize == 10}" value="10">10</option>
+                                <option th:selected="${pageSize == 15}" value="15">15</option>
+                                <option th:selected="${pageSize == 25}" value="25">25</option>
+                                <option th:selected="${pageSize == 50}" value="50">50</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- ✅ CORREGIDO: Modal para agregar usuario FUNCIONAL -->
+<div class="modal fade" id="agregarUsuarioModal" tabindex="-1" aria-labelledby="agregarUsuarioLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header modal-header-success">
+                <h5 class="modal-title" id="agregarUsuarioLabel">
+                    <i class='bx bx-user-plus'></i> Agregar Nuevo Usuario
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form th:action="@{/admin/usuarios/crear}" method="post" id="agregarUsuarioForm">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="username" class="form-label">Username *</label>
+                                <input type="text" class="form-control" id="username" name="username" required
+                                       placeholder="Ingrese el nombre de usuario" minlength="3" maxlength="50">
+                                <div class="form-text">Mínimo 3 caracteres, máximo 50</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="password" class="form-label">Contraseña *</label>
+                                <input type="password" class="form-control" id="password" name="password" required
+                                       placeholder="Ingrese la contraseña" minlength="6">
+                                <div class="form-text">Mínimo 6 caracteres</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Email</label>
+                                <input type="email" class="form-control" id="email" name="email"
+                                       placeholder="usuario@ejemplo.com">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="telefono" class="form-label">Teléfono</label>
+                                <input type="tel" class="form-control" id="telefono" name="telefono"
+                                       placeholder="+57 300 123 4567">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label for="role" class="form-label">Rol *</label>
+                                <select class="form-select" id="role" name="role" required>
+                                    <option value="">Seleccione un rol</option>
+                                    <option value="ADMIN">Administrador</option>
+                                    <option value="EMPLEADO">Empleado</option>
+                                    <!-- Cliente se crea en la vista principal -->
+                                </select>
+                                <div class="form-text">Los clientes se crean automáticamente en el registro público</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class='bx bx-info-circle'></i>
+                        <strong>Información:</strong> Este formulario es solo para crear usuarios administrativos (Admin y Empleados).
+                        Los clientes se registran automáticamente en la vista principal de la aplicación.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class='bx bx-save'></i> Crear Usuario
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ✅ CORREGIDO: Modal de confirmación de cierre de sesión FUNCIONAL -->
+<div id="confirmLogoutModal" class="modal fade" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #e74c3c, #c0392b); color: white;">
+                <h5 class="modal-title"><i class='bx bx-power-off'></i> Cerrar sesión</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body text-center">
+                <p class="mb-3">¿Estás seguro que deseas cerrar la sesión?</p>
+                <p class="text-muted" style="font-size: 0.9rem;">Se te redirigirá a la pantalla de login.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <!-- ✅ CORREGIDO: Botón de logout funcional -->
+                <a th:href="@{/logout}" class="btn btn-danger">
+                    <i class='bx bx-power-off'></i> Cerrar sesión
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('✅ Vista de gestión de usuarios cargada');
+
+        // ✅ CORREGIDO: Toggle sidebar con overlay para móviles
+        document.getElementById('toggleSidebar').addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const mainContent = document.getElementById('mainContent');
+            const contentContainer = document.querySelector('.content-container');
+
+            if (window.innerWidth <= 992) {
+                // En móviles: toggle con overlay
+                if (sidebar.classList.contains('hidden')) {
+                    sidebar.classList.remove('hidden');
+                    overlay.style.display = 'block';
+                } else {
+                    sidebar.classList.add('hidden');
+                    overlay.style.display = 'none';
+                }
+            } else {
+                // En desktop: toggle normal
+                sidebar.classList.toggle('hidden');
+            }
+
+            // Ajustar contenido principal
+            if (sidebar.classList.contains('hidden')) {
+                mainContent.classList.remove('col-md-9', 'ms-sm-auto', 'col-lg-10', 'px-md-4');
+                mainContent.classList.add('col-12', 'px-0', 'full-width');
+                if (contentContainer) {
+                    contentContainer.classList.add('full-width-centered');
+                }
+            } else {
+                mainContent.classList.remove('col-12', 'px-0', 'full-width');
+                mainContent.classList.add('col-md-9', 'ms-sm-auto', 'col-lg-10', 'px-md-4');
+                if (contentContainer) {
+                    contentContainer.classList.remove('full-width-centered');
+                }
+            }
+        });
+
+        // ✅ CORREGIDO: Cerrar sidebar al hacer clic en overlay (móviles)
+        document.getElementById('sidebarOverlay').addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('mainContent');
+            const contentContainer = document.querySelector('.content-container');
+
+            sidebar.classList.add('hidden');
+            this.style.display = 'none';
+
+            mainContent.classList.remove('col-md-9', 'ms-sm-auto', 'col-lg-10', 'px-md-4');
+            mainContent.classList.add('col-12', 'px-0', 'full-width');
+            if (contentContainer) {
+                contentContainer.classList.add('full-width-centered');
+            }
+        });
+
+        // ✅ CORREGIDO: Cerrar menú al hacer clic en enlaces del sidebar (especialmente en móviles)
+        const navLinks = document.querySelectorAll('#sidebar .nav-link');
+        navLinks.forEach(link => {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 992) {
+                    const sidebar = document.getElementById('sidebar');
+                    const overlay = document.getElementById('sidebarOverlay');
+                    const mainContent = document.getElementById('mainContent');
+                    const contentContainer = document.querySelector('.content-container');
+
+                    sidebar.classList.add('hidden');
+                    overlay.style.display = 'none';
+
+                    mainContent.classList.remove('col-md-9', 'ms-sm-auto', 'col-lg-10', 'px-md-4');
+                    mainContent.classList.add('col-12', 'px-0', 'full-width');
+                    if (contentContainer) {
+                        contentContainer.classList.add('full-width-centered');
+                    }
+                }
+            });
+        });
+
+        // ✅ CORREGIDO: Eliminar usuario
+        document.addEventListener('click', function(e) {
+            if (e.target.closest('.delete-user-btn')) {
+                const button = e.target.closest('.delete-user-btn');
+                const username = button.getAttribute('data-username');
+
+                if (confirm(`¿Estás seguro de eliminar al usuario "${username}"?\n\nEsta acción no se puede deshacer.`)) {
+                    button.innerHTML = '<i class="bx bx-loader-circle bx-spin"></i>';
+                    button.disabled = true;
+
+                    // Crear formulario para eliminar
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '/admin/usuarios/eliminar';
+
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'username';
+                    input.value = username;
+
+                    form.appendChild(input);
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            }
+        });
+
+        // ✅ CORREGIDO: Cambiar rol de usuario
+        window.cambiarRol = function(username, nuevoRol) {
+            if (confirm(`¿Estás seguro de cambiar el rol de "${username}" a ${nuevoRol}?`)) {
+                // Crear formulario para cambiar rol
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/admin/usuarios/actualizar-rol';
+
+                const inputUsername = document.createElement('input');
+                inputUsername.type = 'hidden';
+                inputUsername.name = 'username';
+                inputUsername.value = username;
+
+                const inputRol = document.createElement('input');
+                inputRol.type = 'hidden';
+                inputRol.name = 'nuevoRol';
+                inputRol.value = nuevoRol;
+
+                form.appendChild(inputUsername);
+                form.appendChild(inputRol);
+                document.body.appendChild(form);
+                form.submit();
+            }
+        };
+
+        // ✅ CORREGIDO: Cambiar tamaño de página
+        window.changePageSize = function(select) {
+            const size = select.value;
+            const currentUrl = new URL(window.location.href);
+
+            const params = new URLSearchParams(currentUrl.search);
+            params.set('size', size);
+            params.set('page', '0'); // Volver a la primera página
+
+            const newUrl = `${currentUrl.pathname}?${params.toString()}`;
+            window.location.href = newUrl;
+        };
+
+        // ✅ CORREGIDO: Recargar lista
+        document.getElementById('reloadBtn').addEventListener('click', function() {
+            window.location.reload();
+        });
+
+        // ✅ CORREGIDO: Validación del formulario de agregar usuario
+        const agregarUsuarioForm = document.getElementById('agregarUsuarioForm');
+        if (agregarUsuarioForm) {
+            agregarUsuarioForm.addEventListener('submit', function(e) {
+                const username = document.getElementById('username').value.trim();
+                const password = document.getElementById('password').value;
+                const role = document.getElementById('role').value;
+
+                if (!username || !password || !role) {
+                    e.preventDefault();
+                    alert('Por favor complete todos los campos obligatorios (*)');
+                    return false;
+                }
+
+                if (username.length < 3) {
+                    e.preventDefault();
+                    alert('El username debe tener al menos 3 caracteres');
+                    return false;
+                }
+
+                if (password.length < 6) {
+                    e.preventDefault();
+                    alert('La contraseña debe tener al menos 6 caracteres');
+                    return false;
+                }
+
+                // Mostrar loading en el botón
+                const submitBtn = this.querySelector('button[type="submit"]');
+                submitBtn.innerHTML = '<i class="bx bx-loader-circle bx-spin"></i> Creando...';
+                submitBtn.disabled = true;
+
+                return true;
+            });
+        }
+
+        // ✅ CORREGIDO: Auto-ocultar alertas después de 5 segundos
+        const alerts = document.querySelectorAll('.alert');
+        alerts.forEach(alert => {
+            setTimeout(() => {
+                if (alert.isConnected) {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                }
+            }, 5000);
+        });
+
+        // ✅ CORREGIDO: Resetear formulario cuando se cierra el modal
+        const agregarUsuarioModal = document.getElementById('agregarUsuarioModal');
+        if (agregarUsuarioModal) {
+            agregarUsuarioModal.addEventListener('hidden.bs.modal', function () {
+                const form = document.getElementById('agregarUsuarioForm');
+                if (form) {
+                    form.reset();
+                }
+            });
+        }
+
+        // ✅ CORREGIDO: Efectos hover para las tarjetas de estadísticas
+        const statsCards = document.querySelectorAll('.stats-card');
+        statsCards.forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-8px)';
+            });
+
+            card.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0)';
+            });
+        });
+
+        // ✅ CORREGIDO: Efectos hover para las filas de la tabla
+        const tableRows = document.querySelectorAll('.table-hover tbody tr');
+        tableRows.forEach(row => {
+            row.addEventListener('mouseenter', function() {
+                this.style.backgroundColor = 'rgba(46, 204, 113, 0.05)';
+            });
+
+            row.addEventListener('mouseleave', function() {
+                this.style.backgroundColor = '';
+            });
+        });
+
+        // ✅ CORREGIDO: Verificar que Bootstrap esté cargado
+        if (typeof bootstrap === 'undefined') {
+            console.error('❌ Bootstrap no está cargado correctamente');
+            showNotification('Error: Bootstrap no está cargado. Recargue la página.', 'danger');
+        } else {
+            console.log('✅ Bootstrap cargado correctamente');
+        }
+
+        // ✅ CORREGIDO: Debug de elementos importantes
+        console.log('🔍 Botón logout:', document.getElementById('logoutBtn'));
+        console.log('🔍 Botón agregar:', document.querySelector('[data-bs-target="#agregarUsuarioModal"]'));
+        console.log('🔍 Modal agregar:', document.getElementById('agregarUsuarioModal'));
+    });
+
+    // ✅ CORREGIDO: Función para mostrar notificaciones
+    function showNotification(message, type = 'info') {
+        // Buscar si ya existe una notificación
+        const existingNotification = document.querySelector('.alert.position-fixed');
+        if (existingNotification) {
+            existingNotification.remove();
+        }
+
+        const notification = document.createElement('div');
+        notification.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+        notification.style.cssText = `
+            top: 20px;
+            right: 20px;
+            z-index: 1060;
+            min-width: 300px;
+            max-width: 400px;
+        `;
+
+        const icons = {
+            'success': 'bx-check-circle',
+            'danger': 'bx-error-circle',
+            'warning': 'bx-error-circle',
+            'info': 'bx-info-circle'
+        };
+
+        notification.innerHTML = `
+            <i class='bx ${icons[type] || 'bx-info-circle'} me-2'></i>
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+
+        document.body.appendChild(notification);
+
+        setTimeout(() => {
+            if (notification.parentNode) {
+                const bsAlert = new bootstrap.Alert(notification);
+                bsAlert.close();
+            }
+        }, 5000);
+    }
+
+    // ✅ CORREGIDO: Manejo de errores global
+    window.addEventListener('error', function(e) {
+        console.error('❌ Error en la gestión de usuarios:', e.error);
+        showNotification('Error en la aplicación. Por favor recargue la página.', 'danger');
+    });
+
+    // ✅ CORREGIDO: Funciones auxiliares para cálculos
+    function max(a, b) {
+        return a > b ? a : b;
+    }
+
+    function min(a, b) {
+        return a < b ? a : b;
+    }
+</script>
+</body>
+</html>
